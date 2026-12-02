@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skyline Weather Map</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EAF1F6;--card:#FFFFFF;--ink:#0E1A2B;--muted:#5A6A80;--line:#D5E0EA;--sea:#DCEAF5;--land:#F7F3EA;--landline:#B9C6D3;--grid:#C9D8E5;--accent:#FF9F1C;--accent-ink:#0E1A2B;
+  --font:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;--bg:#09111D;--card:#121D2E;--ink:#EAF1F8;--muted:#92A3B8;--line:#22334B;--sea:#0D1B2E;--land:#172840;--landline:#2E4668;--grid:#16263C;}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#09111D;--card:#121D2E;--ink:#EAF1F8;--muted:#92A3B8;--line:#22334B;--sea:#0D1B2E;--land:#172840;--landline:#2E4668;--grid:#16263C;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:1.5rem;font-weight:800;margin:0;letter-spacing:-.02em}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;padding:7px 14px;border-radius:999px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.mapcard{padding:0;overflow:hidden;position:relative}
+.maphead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;gap:10px;flex-wrap:wrap}
+.maphead strong{font-size:1rem}
+svg.map{display:block;width:100%;height:auto;background:var(--sea)}
+.graticule line{stroke:var(--grid);stroke-width:1}
+.land{fill:var(--land);stroke:var(--landline);stroke-width:1.5;stroke-linejoin:round}
+.pin{cursor:pointer;outline:none}
+.pin circle.dot{stroke:var(--card);stroke-width:2.5;transition:r .15s}
+.pin text{font:800 12px var(--font);text-anchor:middle;dominant-baseline:central;fill:#0E1A2B;pointer-events:none}
+.pin .name{font:600 11px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--sea);stroke-width:3px;dominant-baseline:auto}
+.pin .ring{fill:none;stroke:var(--accent);stroke-width:3;opacity:0}
+.pin.on .ring{opacity:1}
+.pin:hover circle.dot,.pin:focus-visible circle.dot{r:19}
+.legend{display:flex;align-items:center;gap:10px;padding:12px 16px;font-size:.82rem;color:var(--muted)}
+.bar{flex:1;height:8px;border-radius:99px;max-width:240px}
+.note{font-size:.8rem;color:var(--muted);padding:0 16px 14px;margin:0}
+.now{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.place{font-size:1.1rem;font-weight:600;color:var(--muted)}
+.big{font-size:clamp(4rem,12vw,6.2rem);font-weight:800;line-height:1;letter-spacing:-.05em;margin:6px 0 2px}
+.big sup{font-size:.35em;letter-spacing:0;vertical-align:top;position:relative;top:.35em;font-weight:600;color:var(--muted)}
+.cond{font-size:1.15rem}
+.icon{font-size:4.4rem;line-height:1}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:var(--bg);border-radius:14px;padding:10px 12px}
+.stat small{display:block;color:var(--muted);font-size:.78rem}
+.stat b{font-size:1.1rem}
+.fc{list-style:none;margin:0;padding:0}
+.fc li{display:grid;grid-template-columns:52px 34px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.fc .r{height:6px;border-radius:99px;background:var(--line);position:relative}
+.fc .r i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#5BA7E8,#FF9F1C)}
+.fc span:last-child{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.fc span:last-child em{font-style:normal;color:var(--muted);font-weight:400}
+h2{font-size:.95rem;margin:0 0 4px;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:.88rem;font-weight:600}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--card))}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Skyline · India weather</h1>
+    <div class="tools">
+      <div class="seg" id="layers" role="group" aria-label="Map layer">
+        <button data-l="t" aria-pressed="true">Temp</button><button data-l="r" aria-pressed="false">Rain</button><button data-l="h" aria-pressed="false">Humidity</button>
+      </div>
+      <div class="seg" id="units" role="group" aria-label="Units">
+        <button data-u="C" aria-pressed="true">°C</button><button data-u="F" aria-pressed="false">°F</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="card mapcard">
+      <div class="maphead"><strong id="layerTitle">Temperature now</strong><span style="color:var(--muted);font-size:.85rem">Select a city on the map</span></div>
+      <svg class="map" id="map" viewBox="0 0 540 560" role="group" aria-label="Weather map of India"></svg>
+      <div class="legend"><span id="lmin"></span><div class="bar" id="bar"></div><span id="lmax"></span></div>
+      <p class="note">Sample weather data for design preview. Not a live forecast.</p>
+    </div>
+
+    <div>
+      <div class="card" id="panel" aria-live="polite"></div>
+      <div class="chips" id="chips" role="group" aria-label="Cities"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CITIES=[
+ {n:"Delhi",a:28.6,o:77.2,t:16,l:9,h:21,c:"fog",hu:78,w:9,r:5},
+ {n:"Lucknow",a:26.85,o:80.95,t:15,l:9,h:22,c:"fog",hu:82,w:7,r:5},
+ {n:"Jaipur",a:26.9,o:75.8,t:18,l:9,h:25,c:"sun",hu:45,w:10,r:0},
+ {n:"Ahmedabad",a:23.0,o:72.6,t:23,l:14,h:30,c:"sun",hu:38,w:12,r:0},
+ {n:"Mumbai",a:19.1,o:72.9,t:28,l:21,h:32,c:"partly",hu:60,w:14,r:5},
+ {n:"Hyderabad",a:17.4,o:78.5,t:24,l:15,h:29,c:"partly",hu:52,w:11,r:10},
+ {n:"Bengaluru",a:13.0,o:77.6,t:22,l:15,h:27,c:"cloud",hu:65,w:13,r:25},
+ {n:"Chennai",a:13.1,o:80.3,t:27,l:23,h:30,c:"rain",hu:80,w:18,r:70},
+ {n:"Kochi",a:10.0,o:76.3,t:29,l:24,h:32,c:"partly",hu:74,w:12,r:30},
+ {n:"Kolkata",a:22.6,o:88.4,t:22,l:14,h:27,c:"partly",hu:66,w:8,r:5},
+ {n:"Guwahati",a:26.2,o:91.7,t:19,l:11,h:25,c:"fog",hu:76,w:6,r:10},
+ {n:"Srinagar",a:34.1,o:74.8,t:1,l:-4,h:5,c:"snow",hu:70,w:8,r:60}
+];
+const ICON={sun:"☀️",partly:"⛅",cloud:"☁️",rain:"🌧️",fog:"🌫️",snow:"🌨️"};
+const LABEL={sun:"Clear and sunny",partly:"Partly cloudy",cloud:"Overcast",rain:"Rain showers",fog:"Foggy morning",snow:"Light snow"};
+const OUT="68.5,37 73.5,36.2 77,35.5 79,34.3 78.6,32.6 80.2,30.8 81,30.1 80.1,28.8 81.8,27.9 84.2,27.3 88,26.4 88.2,27.7 89.8,26.7 92,26.9 94,27.6 96.1,28.3 97.3,28 95.6,26.4 94.6,24.5 93.4,22.9 92.4,22 92.2,24 91.3,24.1 89.9,25.3 89,26.2 88.4,25.2 88.1,24.2 88.8,22.6 89,21.8 87.1,21.5 86.9,20.2 85.1,19.3 83.3,17.6 82.3,16.5 80.3,15.5 80.1,13.5 80.3,11.8 79.8,10.3 78.9,9.2 77.5,8.1 76.5,9 75.5,11.6 74.8,13 73.8,15.5 72.8,19 72.6,21.2 72.3,21.9 70.2,20.8 69,22.3 70.1,22.9 68.2,23.7 69.5,24.3 70.5,25.6 71.2,27.8 72.8,29.2 74.3,31.1 74.9,32.6 73.8,34.3 74.5,36";
+const X=o=>(o-67)*17,Y=a=>(38-a)*18;
+const proj=s=>s.split(" ").map(p=>{const[o,a]=p.split(",").map(Number);return X(o).toFixed(1)+","+Y(a).toFixed(1)}).join(" ");
+const $=s=>document.querySelector(s);
+let sel="Lucknow",layer="t",unit="C";
+
+const conv=c=>unit==="C"?Math.round(c):Math.round(c*9/5+32);
+const col=(v,lo,hi)=>{const k=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return `hsl(${Math.round(215-k*185)} 78% 62%)`};
+const LAYERS={
+ t:{title:"Temperature now",lo:-5,hi:35,val:c=>c.t,fmt:c=>conv(c.t)+"°",lmin:()=>conv(-5)+"°",lmax:()=>conv(35)+"°"},
+ r:{title:"Chance of rain",lo:0,hi:100,val:c=>c.r,fmt:c=>c.r+"%",lmin:()=>"0%",lmax:()=>"100%"},
+ h:{title:"Humidity",lo:20,hi:100,val:c=>c.hu,fmt:c=>c.hu+"%",lmin:()=>"20%",lmax:()=>"100%"}
+};
+function drawMap(){
+  const L=LAYERS[layer];let g="";
+  for(let o=70;o<=95;o+=5)g+=`<line x1="${X(o)}" y1="0" x2="${X(o)}" y2="560"/>`;
+  for(let a=10;a<=35;a+=5)g+=`<line x1="0" y1="${Y(a)}" x2="540" y2="${Y(a)}"/>`;
+  let pins=CITIES.map(c=>{
+    const x=X(c.o).toFixed(1),y=Y(c.a).toFixed(1),on=c.n===sel;
+    return `<g class="pin${on?" on":""}" data-n="${c.n}" tabindex="0" role="button" aria-label="${c.n}, ${L.fmt(c)}" transform="translate(${x} ${y})">
+      <circle class="ring" r="24"/><circle class="dot" r="16" fill="${col(L.val(c),L.lo,L.hi)}"/>
+      <text>${L.fmt(c)}</text><text class="name" y="-26">${c.n}</text></g>`}).join("");
+  $("#map").innerHTML=`<g class="graticule">${g}</g><polygon class="land" points="${proj(OUT)}"/>${pins}`;
+  $("#layerTitle").textContent=L.title+(layer==="t"?" ("+unit+")":"");
+  $("#lmin").textContent=L.lmin();$("#lmax").textContent=L.lmax();
+  const stops=[0,.25,.5,.75,1].map(k=>col(L.lo+k*(L.hi-L.lo),L.lo,L.hi)).join(",");
+  $("#bar").style.background=`linear-gradient(90deg,${stops})`;
+}
+function drawPanel(){
+  const c=CITIES.find(x=>x.n===sel),day=new Date();
+  const alt=c.c==="rain"?"cloud":c.c==="snow"?"cloud":"partly";
+  const seq=[c.c,c.c,alt,"sun",alt],dh=[0,1,0,-1,1],dl=[0,-1,0,1,0],rain=[c.r,Math.max(0,c.r-10),Math.min(80,c.r+15),0,5];
+  const gmin=Math.min(...CITIES.map(x=>x.l)),gmax=Math.max(...CITIES.map(x=>x.h));
+  const rows=seq.map((s,i)=>{
+    const d=new Date(day);d.setDate(day.getDate()+i);
+    const hi=c.h+dh[i],lo=c.l+dl[i];
+    const left=(lo-c.l+6)/(c.h-c.l+12)*100,w=(hi-lo)/(c.h-c.l+12)*100;
+    return `<li><span>${i?d.toLocaleDateString("en-IN",{weekday:"short"}):"Today"}</span><span aria-hidden="true">${ICON[s]}</span>
+      <span class="r" aria-hidden="true"><i style="left:${left}%;width:${w}%"></i></span>
+      <span>${conv(hi)}° <em>${conv(lo)}°</em></span></li>`}).join("");
+  $("#panel").innerHTML=`
+   <div class="now"><div><div class="place">${c.n}</div>
+     <div class="big">${conv(c.t)}<sup>°${unit}</sup></div>
+     <div class="cond">${LABEL[c.c]}</div></div><div class="icon" aria-hidden="true">${ICON[c.c]}</div></div>
+   <div class="stats">
+     <div class="stat"><small>Humidity</small><b>${c.hu}%</b></div>
+     <div class="stat"><small>Wind</small><b>${c.w} km/h</b></div>
+     <div class="stat"><small>Rain chance</small><b>${c.r}%</b></div></div>
+   <h2>5-day outlook</h2><ul class="fc">${rows}</ul>`;
+  $("#chips").innerHTML=CITIES.map(x=>`<button class="chip" data-n="${x.n}" aria-pressed="${x.n===sel}">${x.n}</button>`).join("");
+}
+function pick(n){sel=n;drawMap();drawPanel();}
+function all(){drawMap();drawPanel();}
+$("#map").addEventListener("click",e=>{const p=e.target.closest(".pin");if(p)pick(p.dataset.n)});
+$("#map").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest(".pin")){e.preventDefault();pick(e.target.closest(".pin").dataset.n)}});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(b)pick(b.dataset.n)});
+function seg(id,key,cb){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  $(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));cb(b.dataset[key]);all();})}
+seg("#layers","l",v=>layer=v);seg("#units","u",v=>unit=v);
+all();
+</script>
+</body>
+</html>
